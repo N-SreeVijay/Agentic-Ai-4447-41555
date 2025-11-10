@@ -1,0 +1,90 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1.0")
+    title Vijay's | Portfolio
+    link(rel="stylesheet" href="./assests/css/userdon.css")
+    link(rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css")
+    script(src="./assets/java/index.js")
+
+    style.
+      /* 🐾 Floating Chat Button */
+      .chat-float {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        width: 60px;
+        height: 60px;
+        background: #4CAF50;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        z-index: 1000;
+        transition: all 0.3s ease;
+      }
+      .chat-float:hover {
+        background: #43A047;
+        transform: scale(1.1);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      }
+      .chat-float span {
+        display: none;
+      }
+      @media (min-width: 768px) {
+        .chat-float span {
+          display: inline-block;
+          position: absolute;
+          right: 70px;
+          background: white;
+          color: #333;
+          font-weight: 500;
+          padding: 8px 12px;
+          border-radius: 8px;
+          box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+          white-space: nowrap;
+          opacity: 0;
+          transform: translateY(5px);
+          transition: all 0.25s ease;
+        }
+        .chat-float:hover span {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+  body
+    // Including header
+    include ./userheader1.pug
+
+    main
+      section#home
+        .con
+          .left
+            h2 YOU WERE BORN 
+            h2 WITH THE ABILITY TO 
+            h2 CHANGE SOMEONE'S LIFE, 
+            h2(class="h22") DON'T EVER WASTE IT.
+          .right
+            h1.donh1 Make a Donation
+            form#donationForm(action="/duser/donate" method="POST")
+              input#name(type="text" name="name" placeholder="Name" class="box" required)
+              input#email(type="email" name="email" placeholder="Email" class="box" required)
+              input#amount(type="number" name="amount" placeholder="Amount" class="box" required)
+              button(type="submit") Donate
+
+    // Including footer
+    include ./userfooter1.pug
+
+    // 💬 Floating Chat Icon
+    a.chat-float(href="/animal-chat" title="Chat with animals")
+      i.fas.fa-comments
+      span Chat Now 🐾
+
+    // External script for donation handling
+    script(src="donation.js")

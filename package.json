@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cheerio": "^1.1.2",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.1",
+    "express-session": "^1.18.1",
+    "fs": "^0.0.1-security",
+    "git-filter-repo": "^0.0.30",
+    "groq-sdk": "^0.34.0",
+    "langchain": "^1.0.3",
+    "mongodb": "^6.10.0",
+    "mongoose": "^7.6.10",
+    "node-fetch": "^3.3.2",
+    "openai": "^6.8.1",
+    "pug": "^3.0.3",
+    "serpapi": "^2.2.1"
+  },
+  "name": "a6",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "commonjs",
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "devStart": "nodemon app.js",
+    "dev": "nodemon app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": ""
+}

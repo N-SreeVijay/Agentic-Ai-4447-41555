@@ -1,0 +1,179 @@
+doctype html
+html
+  head
+  meta(charset="utf-8")
+  meta(name="viewport", content="width=device-width, initial-scale=1")
+  title Animal Chat 4.5 🐾
+  link(rel="stylesheet", href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css")
+  link(rel="stylesheet", href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap")
+  link(rel="stylesheet", href="./assests/css/animalchat.css")
+
+
+  body
+    // 🌿 Navbar
+    nav
+      .logo
+        i.fas.fa-paw
+        |  VAMB Farm Sanctuary
+      ul
+        li: a(href="/userindex") Home
+        li: a(href="/userabout") About
+        li: a(href="/uservisit") Visit
+        li: a(href="/userdonation") Donate
+        li: a(href="/userjob") Volunteer
+        li: a(href="/usercontact") Contact
+      i.fas.fa-bars.menu-icon(onclick="toggleMenu()")
+
+    // 🐾 Chat Container
+    .container
+      .sidebar
+        h3 Chats 🐾
+        button.new-chat(onclick="startNewChat()") 🆕 New Chat
+        #chatHistory
+          p(style="text-align:center;color:gray;") Loading...
+
+      .chat-area.dog#chatArea
+        .chat-header
+          img#animalImg(src="./assests/images/dog.webp" alt="animal avatar")
+          h2
+            | Chat with 
+            span#animalName Dog
+            span#nickname.meta
+        #chatbox
+          p(style="text-align:center;color:gray;") 👋 Start chatting below!
+        p.typing#typingIndicator ...is typing
+        .input-box
+          select#animal
+            option(value="dog") 🐶 Dog
+            option(value="cat") 🐱 Cat
+            option(value="owl") 🦉 Owl
+            option(value="elephant") 🐘 Elephant
+            option(value="tiger") 🐯 Tiger
+            option(value="dolphin") 🐬 Dolphin
+          input#msg(type="text" placeholder="Ask or say something...")
+          button.send#send(type="button") Send
+
+    // 🗑 Delete Modal
+    .modal-overlay#confirmModal
+      .modal-box
+        h3#modalText Are you sure?
+        p(style="color:#666;margin-top:6px;font-size:14px;") This will clear the chat and remove the nickname.
+        .modal-actions
+          button.btn-cancel(type="button") Cancel
+          button.btn-delete(type="button") Delete
+
+    // 🕓 Loader
+    .loader-overlay#redirectLoader
+      .loader-box
+        i(class="fa fa-paw fa-spin" style="font-size:30px;color:#43A047;")
+        p#loaderText Redirecting, please wait...
+
+    // ✅ Script Section
+    script.
+      function toggleMenu(){
+        document.querySelector("nav ul").classList.toggle("show");
+      }
+
+      const chatArea=document.getElementById('chatArea');
+      const animalSelect=document.getElementById('animal');
+      const animalImg=document.getElementById('animalImg');
+      const animalName=document.getElementById('animalName');
+      const nicknameSpan=document.getElementById('nickname');
+      const chatbox=document.getElementById('chatbox');
+      const typingIndicator=document.getElementById('typingIndicator');
+      const chatHistoryDiv=document.getElementById('chatHistory');
+      const modal=document.getElementById('confirmModal');
+      const modalText=document.getElementById('modalText');
+      const btnCancel=document.querySelector('.btn-cancel');
+      const btnDelete=document.querySelector('.btn-delete');
+      const redirectLoader=document.getElementById('redirectLoader');
+      const loaderTextEl=document.getElementById('loaderText');
+
+      function showRedirectLoader(show,text="Redirecting..."){loaderTextEl.textContent=text;redirectLoader.classList.toggle('show',show);}
+      let userLocation=null,chatHistory=[],currentAnimal='dog',currentChatId=null,deleteTargetId=null,typingTimer;
+
+      navigator.geolocation.getCurrentPosition(p=>userLocation=p.coords.latitude+','+p.coords.longitude,()=>{}, {enableHighAccuracy:true,timeout:8000});
+
+      function escapeHtml(str){return str?.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))||'';}
+      function formatBotReply(text){return text?.replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/\*(.*?)\*/g,'<i>$1</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g,'<a href="$2" target="_blank">$1</a>').replace(/\n/g,'<br>')||'';}
+      function addMessage(type,text,animal=null){const m=document.createElement('div');m.className='msg '+type;const b=document.createElement('div');b.className='bubble';b.innerHTML=type==='user'?`<b>You:</b> ${escapeHtml(text)}`:`<b>${escapeHtml(animal||'')}:</b> ${formatBotReply(text)}`;m.appendChild(b);chatbox.appendChild(m);chatbox.scrollTop=chatbox.scrollHeight;}
+      function showTyping(show){typingIndicator.classList.toggle('show',show);if(show){clearTimeout(typingTimer);typingTimer=setTimeout(()=>typingIndicator.classList.remove('show'),2500);}}
+
+      async function loadChatHistory(){
+        const res=await fetch('/api/animal-chat/history');
+        const data=await res.json();
+        chatHistory=data.history||[];
+        chatHistoryDiv.innerHTML=chatHistory.length?'':'<p style="text-align:center;color:gray;">No chats yet</p>';
+        chatHistory.forEach(chat=>{
+          const item=document.createElement('div');
+          item.className='chat-history-item';
+          item.dataset.id=chat._id;
+          item.innerHTML=`<div class="chat-left"><div class="chat-title">${chat.animalEmoji} ${chat.animalName} ${chat.nickname?`<span class="chat-nickname">(aka ${chat.nickname})</span>`:''}</div><div class="chat-preview">Last active — just now</div></div><div><button class="delete-btn" data-id="${chat._id}">🗑</button></div>`;
+          item.addEventListener('click',e=>{if(e.target.closest('.delete-btn'))return;loadChat(chat._id,chat.animalName.toLowerCase(),chat.nickname);document.querySelectorAll('.chat-history-item').forEach(n=>n.classList.remove('active'));item.classList.add('active');});
+          item.querySelector('.delete-btn').addEventListener('click',()=>{deleteTargetId=chat._id;modalText.textContent=`Clear chat with ${chat.animalName}?`;modal.classList.add('show');});
+          chatHistoryDiv.appendChild(item);
+        });
+      }
+
+      async function loadChat(id,animal,nickname){
+        currentChatId=id;currentAnimal=animal;
+        chatArea.className='chat-area '+animal;
+        animalImg.src='./assests/images/'+animal+'.webp';
+        animalName.textContent=animal.charAt(0).toUpperCase()+animal.slice(1);
+        nicknameSpan.textContent=nickname?'('+nickname+')':'';
+        chatbox.innerHTML='<p style="text-align:center;color:gray;">Loading chat...</p>';
+        const res=await fetch('/api/animal-chat/'+id);
+        const data=await res.json();
+        chatbox.innerHTML='';
+        data.messages.forEach(msg=>addMessage(msg.type,msg.text,animal));
+      }
+
+      async function startChatSession(animal){
+        const res=await fetch('/api/animal-chat/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({animal})});
+        const data=await res.json();
+        if(data.reply)addMessage('animal',data.reply,animal);
+      }
+
+      async function sendMessage(){
+        const animal=animalSelect.value;
+        const message=document.getElementById('msg').value.trim();
+        if(!message)return;
+        addMessage('user',message);
+        document.getElementById('msg').value='';
+        showTyping(true);
+        const res=await fetch('/api/animal-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({animal,message,location:userLocation,chatId:currentChatId})});
+        const data=await res.json();
+        showTyping(false);
+        animalImg.classList.add('talking');setTimeout(()=>animalImg.classList.remove('talking'),900);
+        addMessage('animal',data.reply,animal);
+        if(data.chatId)currentChatId=data.chatId;
+        if(data.redirect){if(data.loader)showRedirectLoader(true,"Opening in a new tab...");setTimeout(()=>{window.open(data.redirect,'_blank');showRedirectLoader(false);},1500);}
+        await loadChatHistory();
+      }
+
+      function startNewChat(){
+        currentChatId=null;
+        chatbox.innerHTML='<p style="text-align:center;color:gray;">👋 New chat started. Say hi!</p>';
+        nicknameSpan.textContent='';
+        startChatSession(currentAnimal);
+      }
+
+      btnCancel.onclick=()=>modal.classList.remove('show');
+      btnDelete.onclick=async()=>{if(!deleteTargetId)return;await fetch('/api/animal-chat/'+deleteTargetId,{method:'DELETE'});await loadChatHistory();modal.classList.remove('show');};
+
+      document.getElementById('send').onclick=sendMessage;
+      document.getElementById('msg').addEventListener('keypress',e=>{if(e.key==='Enter')sendMessage();});
+      animalSelect.addEventListener('change',async e=>{
+        const a=e.target.value;
+        chatArea.className='chat-area '+a;
+        animalImg.src='./assests/images/'+a+'.webp';
+        animalName.textContent=a.charAt(0).toUpperCase()+a.slice(1);
+        startChatSession(a);
+        const res=await fetch('/api/animal-chat/history');
+        const data=await res.json();
+        const found=data.history.find(h=>h.animalName.toLowerCase()===a);
+        if(found)loadChat(found._id,a,found.nickname);
+        else chatbox.innerHTML='<p style="text-align:center;color:gray;">No previous chats with this animal yet 🐾</p>';
+      });
+
+      (async()=>{await loadChatHistory();startChatSession(currentAnimal);})();
